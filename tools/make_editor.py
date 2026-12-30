@@ -191,9 +191,11 @@ TEMPLATE = r"""<!doctype html>
   <div class="cols">
     <div>
       <p class="intro">
-        Every line below is what the app actually shows. Edit the wording and press
-        <strong>Send changes</strong> — the text lands in the project, I rebuild the APK and put the new
-        file where you download it from. Placeholders like <code>%1$s</code> and <code>%1$d</code> get
+        Every line below is what the app actually shows. Edit the wording, then send it:
+        <strong>Send changes</strong> works while this page is served from the build workspace, and
+        <strong>Send via GitHub issue</strong> works anywhere — it opens a prefilled issue with your
+        edits that I pick up. Either way the text lands in the project, I rebuild the APK and replace
+        the file at the download link. Placeholders like <code>%1$s</code> and <code>%1$d</code> are
         filled in by the app; keep them if you can, drop them if you don't need that part.
       </p>
       <div id="form"></div>
@@ -206,6 +208,7 @@ TEMPLATE = r"""<!doctype html>
 
       <div class="actions">
         <button class="primary" id="send2" type="button">Send changes to OpenHands</button>
+        <button id="issue" type="button">Send via GitHub issue</button>
         <button id="download" type="button">Download as JSON</button>
       </div>
       <div class="status" id="status"></div>
@@ -243,8 +246,8 @@ TEMPLATE = r"""<!doctype html>
   </div>
 
   <footer>
-    Generated from <code>app/src/dev/xbla/extract/ui/UiText.java</code>. If sending fails, use
-    <em>Download as JSON</em> and hand the file over — same result.
+    Generated from <code>app/src/dev/xbla/extract/ui/UiText.java</code>. If neither send route works,
+    use <em>Download as JSON</em> and hand the file over — same result.
   </footer>
 </main>
 
@@ -407,6 +410,30 @@ async function send() {
   }
 }
 
+function issueUrl() {
+  const changed = changedKeys();
+  const edits = {};
+  changed.forEach(key => { edits[key] = values[key]; });
+  const body = "```json\n" + JSON.stringify({
+    edits: edits,
+    changed: changed,
+    note: document.getElementById("note").value.trim(),
+    source: "editor.html"
+  }, null, 2) + "\n```\n\nText changes submitted from the app text editor.";
+  const title = "App text: " + changed.length + " string" + (changed.length === 1 ? "" : "s");
+  return "https://github.com/WAFLNeo/XBLA-Extract-Android/issues/new?title="
+    + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
+}
+
+function openIssue() {
+  if (changedKeys().length === 0) {
+    say("Nothing changed yet — edit a line first.", "err");
+    return;
+  }
+  window.open(issueUrl(), "_blank", "noopener");
+  say("Opened a prefilled issue in a new tab. Press Create there and I'll pick it up.", "ok");
+}
+
 function download() {
   const blob = new Blob([JSON.stringify(payload(), null, 2)], {type: "application/json"});
   const url = URL.createObjectURL(blob);
@@ -419,6 +446,7 @@ function download() {
 
 document.getElementById("send").addEventListener("click", send);
 document.getElementById("send2").addEventListener("click", send);
+document.getElementById("issue").addEventListener("click", openIssue);
 document.getElementById("download").addEventListener("click", download);
 document.getElementById("reset").addEventListener("click", () => {
   for (const key in ORIGINAL) values[key] = ORIGINAL[key];
