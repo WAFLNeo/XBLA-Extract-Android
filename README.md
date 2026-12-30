@@ -5,8 +5,12 @@ An Android app that turns Xbox 360 STFS packages (LIVE / PIRS / CON) and Xbox di
 (XGD1 / XGD2 / XGD3 / original Xbox ISO) into a normal folder, written straight into any folder
 you pick on the phone — internal storage, an SD card, a USB drive or a cloud provider.
 
-The ready-to-install APK is at [`dist/XBLA-Extract.apk`](dist/XBLA-Extract.apk) (Android 7.0+,
-~61 KB, no internet permission).
+**[Download the APK](https://github.com/WAFLNeo/XBLA-Extract-Android/releases/download/v1.0/XBLA-Extract.apk)**
+— 62 KB, Android 7.0+, no permissions, no network access. The same file is committed at
+[`dist/XBLA-Extract.apk`](dist/XBLA-Extract.apk).
+
+Wording not to your taste? [`docs/editor.html`](docs/editor.html) is a form that edits every string
+the app shows, with a live preview, and sends the result back.
 
 Install
 -------
