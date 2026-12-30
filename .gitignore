@@ -1,0 +1,6 @@
+build/
+tools/fixtures/
+tools/uismoke/target/
+dist/*.idsig
+*.iml
+.idea/
