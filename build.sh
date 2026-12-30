@@ -36,7 +36,7 @@ echo "[2/7] linking resources and manifest"
     "$OUT/compiled/res.zip"
 
 echo "[3/7] compiling java"
-javac --release 17 -Xlint:-options -Xlint:-deprecation -nowarn \
+javac -encoding UTF-8 --release 17 -Xlint:-options -Xlint:-deprecation -nowarn \
     -classpath "$PLATFORM" \
     -d "$OUT/classes" \
     $(find app/src "$OUT/gen" -name '*.java')

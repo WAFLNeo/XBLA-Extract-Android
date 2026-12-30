@@ -3,7 +3,6 @@ package dev.xbla.extract.ui;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.robolectric.Shadows.shadowOf;
@@ -13,11 +12,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Looper;
 import android.provider.DocumentsContract;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.TextView;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -45,47 +39,50 @@ public class AppFlowTest {
 
     private File storage;
     private Uri treeUri;
+    private ActivityController<MainActivity> controller;
+    private MainActivity activity;
 
     @Before
     public void setUp() throws Exception {
         storage = temp.newFolder("docroot");
-        File fixture = new File(System.getProperty("user.dir"),
-                "../../tools/fixtures/Synthetic Arcade Game");
-        assertTrue("run tools/make_fixtures.py first: " + fixture, fixture.isFile());
-        Files.copy(fixture.toPath(), new File(storage, "Test Game").toPath(),
-                StandardCopyOption.REPLACE_EXISTING);
-
         SafSinkTest.registerProvider(storage, "dev.xbla.flowdocs");
         treeUri = DocumentsContract.buildTreeDocumentUri("dev.xbla.flowdocs", "root");
+        controller = Robolectric.buildActivity(MainActivity.class).setup();
+        activity = controller.get();
+    }
+
+    private File copyFixture(String name) throws Exception {
+        File fixture = new File(System.getProperty("user.dir"), "../../tools/fixtures/" + name);
+        assertTrue("run tools/make_fixtures.py first: " + fixture, fixture.isFile());
+        File target = new File(storage, name);
+        Files.copy(fixture.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        return target;
+    }
+
+    private void pick(String documentId) throws Exception {
+        Uri uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "root/" + documentId);
+        activity.onActivityResult(REQUEST_PICK_FILE, Activity.RESULT_OK, new Intent().setData(uri));
+        await(() -> !activity.folderName.getText().toString().isEmpty(), "package to be read");
+    }
+
+    private void pickFolderAndExtract() throws Exception {
+        activity.onActivityResult(REQUEST_PICK_FOLDER, Activity.RESULT_OK,
+                new Intent().setData(treeUri));
+        assertTrue("extract enabled once both picks are done", activity.extractButton.isEnabled());
+        activity.extractButton.performClick();
+        await(() -> !activity.busy && activity.summary.getText().length() > 0,
+                "extraction to finish");
     }
 
     @Test
     public void extractsAPackageThroughTheUi() throws Exception {
-        ActivityController<MainActivity> controller =
-                Robolectric.buildActivity(MainActivity.class).setup();
-        MainActivity activity = controller.get();
-        View content = activity.findViewById(android.R.id.content);
+        copyFixture("Synthetic Arcade Game");
+        pick("Synthetic Arcade Game");
+        assertEquals("Test Arcade Title", activity.folderName.getText().toString());
+        pickFolderAndExtract();
 
-        Uri packageUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "root/Test Game");
-        activity.onActivityResult(REQUEST_PICK_FILE, Activity.RESULT_OK,
-                new Intent().setData(packageUri));
-
-        EditText folderField = find(content, EditText.class);
-        await(() -> !folderField.getText().toString().isEmpty(), "package to be read");
-        assertEquals("Test Arcade Title", folderField.getText().toString());
-
-        activity.onActivityResult(REQUEST_PICK_FOLDER, Activity.RESULT_OK,
-                new Intent().setData(treeUri));
-
-        Button extract = findButton(content, "Extract to folder");
-        assertNotNull(extract);
-        assertTrue("extract enabled once both picks are done", extract.isEnabled());
-        extract.performClick();
-
-        await(() -> {
-            TextView summary = findSummary(content);
-            return summary != null && summary.getText().toString().contains("Extracted");
-        }, "extraction to finish");
+        assertTrue("summary names the destination: " + activity.summary.getText(),
+                activity.summary.getText().toString().contains("Test Arcade Title"));
 
         File game = new File(storage, "Test Arcade Title/Content/0000000000000000/000D0000");
         File xex = new File(game, "default.xex");
@@ -96,42 +93,17 @@ public class AppFlowTest {
         assertFalse("junk skipped", new File(game, "Thumbs.db").exists());
         assertFalse("empty folder skipped", new File(game, "emptydir").exists());
 
-        byte[] expected = "XEX2".getBytes("US-ASCII");
         byte[] head = new byte[4];
         System.arraycopy(Files.readAllBytes(xex.toPath()), 0, head, 0, 4);
-        assertArrayEquals(expected, head);
-
-        assertTrue(findSummary(content).getText().toString().contains("4 files"));
+        assertArrayEquals("XEX2".getBytes("US-ASCII"), head);
     }
 
     @Test
     public void extractsAnIsoThroughTheUi() throws Exception {
-        File fixture = new File(System.getProperty("user.dir"), "../../tools/fixtures/Iso Game.iso");
-        assertTrue("run tools/make_fixtures.py first: " + fixture, fixture.isFile());
-        Files.copy(fixture.toPath(), new File(storage, "Iso Game.iso").toPath(),
-                StandardCopyOption.REPLACE_EXISTING);
-
-        ActivityController<MainActivity> controller =
-                Robolectric.buildActivity(MainActivity.class).setup();
-        MainActivity activity = controller.get();
-        View content = activity.findViewById(android.R.id.content);
-
-        Uri isoUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "root/Iso Game.iso");
-        activity.onActivityResult(REQUEST_PICK_FILE, Activity.RESULT_OK,
-                new Intent().setData(isoUri));
-
-        EditText folderField = find(content, EditText.class);
-        await(() -> !folderField.getText().toString().isEmpty(), "ISO to be read");
-        assertEquals("Iso Game", folderField.getText().toString());
-
-        activity.onActivityResult(REQUEST_PICK_FOLDER, Activity.RESULT_OK,
-                new Intent().setData(treeUri));
-        findButton(content, "Extract to folder").performClick();
-
-        await(() -> {
-            TextView summary = findSummary(content);
-            return summary != null && summary.getText().toString().contains("Extracted");
-        }, "ISO extraction to finish");
+        copyFixture("Iso Game.iso");
+        pick("Iso Game.iso");
+        assertEquals("Iso Game", activity.folderName.getText().toString());
+        pickFolderAndExtract();
 
         File game = new File(storage, "Iso Game");
         assertTrue(new File(game, "default.xex").isFile());
@@ -140,10 +112,20 @@ public class AppFlowTest {
         assertEquals(70000, new File(game, "Content/data.bin").length());
         assertEquals(0, new File(game, "zero.bin").length());
         assertFalse("junk skipped", new File(game, "Thumbs.db").exists());
-        assertTrue(findSummary(content).getText().toString().contains("6 files"));
     }
 
-    // ------------------------------------------------------------- helpers
+    @Test
+    public void unreadableFileIsRejectedBeforeExtraction() throws Exception {
+        Files.write(new File(storage, "notes.txt").toPath(), "not a package".getBytes("US-ASCII"));
+        Uri uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "root/notes.txt");
+        activity.onActivityResult(REQUEST_PICK_FILE, Activity.RESULT_OK, new Intent().setData(uri));
+
+        await(() -> UiText.STATUS_UNREADABLE.equals(activity.sourceStatus.getText().toString()),
+                "the file to be rejected");
+        activity.onActivityResult(REQUEST_PICK_FOLDER, Activity.RESULT_OK,
+                new Intent().setData(treeUri));
+        assertFalse("extract stays disabled", activity.extractButton.isEnabled());
+    }
 
     private static void await(BooleanSupplier condition, String what) throws Exception {
         long deadline = System.currentTimeMillis() + 20_000;
@@ -155,50 +137,5 @@ public class AppFlowTest {
             Thread.sleep(20);
         }
         fail("timed out waiting for " + what);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T extends View> T find(View root, Class<T> type) {
-        if (type.isInstance(root)) {
-            return (T) root;
-        }
-        if (root instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) root;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
-    }
-
-    private static Button findButton(View root, String label) {
-        return findText(root, Button.class, label);
-    }
-
-    private static TextView findSummary(View root) {
-        return findText(root, TextView.class, "Extracted");
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T extends TextView> T findText(View root, Class<T> type, String contains) {
-        if (type.isInstance(root)) {
-            CharSequence text = ((T) root).getText();
-            if (text != null && text.toString().contains(contains)) {
-                return (T) root;
-            }
-        }
-        if (root instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) root;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = findText(group.getChildAt(i), type, contains);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
     }
 }

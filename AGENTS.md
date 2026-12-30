@@ -29,6 +29,18 @@ The Robolectric project lives in `tools/uismoke` and points its `sourceDirectory
 needs `--add-opens java.base/java.io=ALL-UNNAMED` (already in the pom) and the androidx.test AARs
 unpacked into `tools/uismoke/libs` because Maven cannot put AARs on the test classpath.
 
+## Copy
+
+All user-visible text is in `app/src/dev/xbla/extract/ui/UiText.java` (plus `app_name` in
+`res/values/strings.xml`). Never inline a literal in `MainActivity`; tests assert against the
+`UiText` constants, so wording changes must not break the build.
+
+- `tools/ui_text.py` reads/writes those two files (`--json`, `--apply FILE`).
+- `tools/make_editor.py` regenerates `docs/editor.html` from them — run it after any copy change,
+  it fails loudly if a key in its group table no longer exists.
+- `tools/editor_server.py` serves `docs/` and accepts `POST /api/strings`, saving submissions to
+  `tools/string-edits/` (git-ignored).
+
 ## Gotchas found the hard way
 
 - In an STFS file the path indicator at `0xC032` sits inside the first file-table slot, so a
@@ -39,5 +51,6 @@ unpacked into `tools/uismoke/libs` because Maven cannot put AARs on the test cla
   uses the Bundle form on API 26+.
 - `DocumentsProvider` refuses to attach in tests unless the `ProviderInfo` is exported, grants URI
   permissions and is protected by `MANAGE_DOCUMENTS`.
+- `javac` needs `-encoding UTF-8` (already in `build.sh`): the copy uses `·` and `…`.
 - Directories are only created for files that are actually written; that reproduces the desktop
   tool's "delete junk files and empty folders" pass without needing to list or delete anything.

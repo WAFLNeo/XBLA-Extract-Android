@@ -65,25 +65,26 @@ public final class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
 
-    private Uri sourceUri;
-    private Uri treeUri;
-    private String sourceName = "";
-    private List<Item> items = new ArrayList<>();
-    private int fileCount;
-    private long contentBytes;
-    private volatile boolean cancelRequested;
-    private boolean busy;
+    // Package-private so the JVM tests can drive and inspect the screen.
+    Uri sourceUri;
+    Uri treeUri;
+    String sourceName = "";
+    List<Item> items = new ArrayList<>();
+    int fileCount;
+    long contentBytes;
+    volatile boolean cancelRequested;
+    boolean busy;
 
-    private TextView sourceStatus;
-    private TextView folderStatus;
-    private TextView progressLabel;
-    private TextView summary;
-    private Button viewContentsButton;
-    private Button extractButton;
-    private Button cancelButton;
-    private EditText folderName;
-    private CheckBox skipJunk;
-    private ProgressBar progress;
+    TextView sourceStatus;
+    TextView folderStatus;
+    TextView progressLabel;
+    TextView summary;
+    Button viewContentsButton;
+    Button extractButton;
+    Button cancelButton;
+    EditText folderName;
+    CheckBox skipJunk;
+    ProgressBar progress;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -114,53 +115,49 @@ public final class MainActivity extends Activity {
         scroll.addView(root, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView title = text("XBLA Extract", 27, TEXT, true);
+        TextView title = text(UiText.APP_TITLE, 27, TEXT, true);
         root.addView(title);
-        TextView subtitle = text(
-                "Turn Xbox 360 packages and Xbox disc images into a normal folder you can move anywhere.",
-                13, MUTED, false);
+        TextView subtitle = text(UiText.APP_SUBTITLE, 13, MUTED, false);
         addWithMargin(root, subtitle, 6);
 
         LinearLayout sourceCard = card(root, 22);
-        sourceCard.addView(stepLabel("1  Choose the game"));
-        sourceCard.addView(caption(
-                "An STFS package (LIVE / PIRS / CON) or an Xbox ISO image."));
-        Button chooseFile = button("Choose file", true);
+        sourceCard.addView(stepLabel(UiText.STEP_SOURCE));
+        sourceCard.addView(caption(UiText.STEP_SOURCE_CAPTION));
+        Button chooseFile = button(UiText.BUTTON_CHOOSE_FILE, true);
         chooseFile.setOnClickListener(v -> pickSource());
         addWithMargin(sourceCard, chooseFile, 14);
 
-        sourceStatus = text("Nothing selected yet.", 13, MUTED, false);
+        sourceStatus = text(UiText.STATUS_NO_SOURCE, 13, MUTED, false);
         addWithMargin(sourceCard, sourceStatus, 12);
 
-        viewContentsButton = button("View contents", false);
+        viewContentsButton = button(UiText.BUTTON_VIEW_CONTENTS, false);
         viewContentsButton.setVisibility(View.GONE);
         viewContentsButton.setOnClickListener(v -> showContents());
         addWithMargin(sourceCard, viewContentsButton, 10);
 
         LinearLayout folderCard = card(root, 14);
-        folderCard.addView(stepLabel("2  Choose the folder"));
-        folderCard.addView(caption(
-                "Any folder works: internal storage, SD card, USB drive or cloud storage."));
-        Button chooseFolder = button("Choose folder", false);
+        folderCard.addView(stepLabel(UiText.STEP_FOLDER));
+        folderCard.addView(caption(UiText.STEP_FOLDER_CAPTION));
+        Button chooseFolder = button(UiText.BUTTON_CHOOSE_FOLDER, false);
         chooseFolder.setOnClickListener(v -> pickFolder());
         addWithMargin(folderCard, chooseFolder, 14);
 
-        folderStatus = text("No folder selected yet.", 13, MUTED, false);
+        folderStatus = text(UiText.STATUS_NO_FOLDER, 13, MUTED, false);
         addWithMargin(folderCard, folderStatus, 12);
 
-        folderName = field("Sub-folder name (leave empty to use the folder as-is)");
+        folderName = field(UiText.HINT_FOLDER_NAME);
         addWithMargin(folderCard, folderName, 12);
 
         LinearLayout optionsCard = card(root, 14);
         skipJunk = new CheckBox(this);
-        skipJunk.setText("Skip junk files (Thumbs.db, .DS_Store) and empty folders");
+        skipJunk.setText(UiText.OPTION_SKIP_JUNK);
         skipJunk.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         skipJunk.setTextColor(TEXT);
         skipJunk.setChecked(true);
         skipJunk.setButtonTintList(ColorStateList.valueOf(ACCENT));
         optionsCard.addView(skipJunk);
 
-        extractButton = button("Extract to folder", true);
+        extractButton = button(UiText.BUTTON_EXTRACT, true);
         extractButton.setOnClickListener(v -> startExtraction());
         addWithMargin(root, extractButton, 20);
 
@@ -174,21 +171,19 @@ public final class MainActivity extends Activity {
         progressLabel.setVisibility(View.GONE);
         addWithMargin(root, progressLabel, 8);
 
-        cancelButton = button("Cancel", false);
+        cancelButton = button(UiText.BUTTON_CANCEL, false);
         cancelButton.setVisibility(View.GONE);
         cancelButton.setOnClickListener(v -> {
             cancelRequested = true;
             cancelButton.setEnabled(false);
-            cancelButton.setText("Stopping…");
+            cancelButton.setText(UiText.BUTTON_STOPPING);
         });
         addWithMargin(root, cancelButton, 10);
 
         summary = text("", 13, MUTED, false);
         addWithMargin(root, summary, 14);
 
-        TextView footer = text(
-                "Everything runs on your phone. Nothing is uploaded and no internet permission is used.",
-                12, 0xFF66707E, false);
+        TextView footer = text(UiText.FOOTER_NOTE, 12, 0xFF66707E, false);
         addWithMargin(root, footer, 26);
 
         return scroll;
@@ -292,7 +287,7 @@ public final class MainActivity extends Activity {
         try {
             startActivityForResult(intent, REQUEST_PICK_FILE);
         } catch (ActivityNotFoundException e) {
-            showError("No file picker is available on this device.");
+            showError(UiText.ERROR_NO_FILE_PICKER);
         }
     }
 
@@ -304,7 +299,7 @@ public final class MainActivity extends Activity {
         try {
             startActivityForResult(intent, REQUEST_PICK_FOLDER);
         } catch (ActivityNotFoundException e) {
-            showError("No folder picker is available on this device.");
+            showError(UiText.ERROR_NO_FOLDER_PICKER);
         }
     }
 
@@ -343,7 +338,7 @@ public final class MainActivity extends Activity {
         fileCount = 0;
         contentBytes = 0;
         viewContentsButton.setVisibility(View.GONE);
-        sourceStatus.setText("Reading " + sourceName + "…");
+        sourceStatus.setText(UiText.fmt(UiText.STATUS_READING, sourceName));
         updateReadyState();
 
         worker.execute(() -> {
@@ -354,12 +349,12 @@ public final class MainActivity extends Activity {
                 probe.size = source.size();
                 if (StfsPackage.looksLikeStfs(head, 4)) {
                     StfsPackage pkg = StfsPackage.open(source);
-                    probe.kind = "STFS package · " + pkg.magic().trim();
+                    probe.kind = UiText.fmt(UiText.KIND_STFS, pkg.magic().trim());
                     probe.title = pkg.gameName();
                     probe.items = new ArrayList<>(pkg.entries());
                 } else {
                     XisoImage iso = XisoImage.open(source);
-                    probe.kind = "Xbox ISO image";
+                    probe.kind = UiText.KIND_ISO;
                     probe.items = new ArrayList<>(iso.list());
                 }
                 for (Item item : probe.items) {
@@ -372,7 +367,7 @@ public final class MainActivity extends Activity {
             } catch (Exception e) {
                 ui.post(() -> {
                     sourceUri = null;
-                    sourceStatus.setText("This file could not be read.");
+                    sourceStatus.setText(UiText.STATUS_UNREADABLE);
                     updateReadyState();
                     showError(describe(e));
                 });
@@ -391,8 +386,8 @@ public final class MainActivity extends Activity {
         if (probe.title != null && !probe.title.trim().isEmpty()) {
             status.append('\n').append(probe.title.trim());
         }
-        status.append('\n').append(probe.files).append(" files · ")
-                .append(Names.formatSize(probe.bytes));
+        status.append('\n').append(
+                UiText.fmt(UiText.STATUS_FILE_COUNT, probe.files, Names.formatSize(probe.bytes)));
         sourceStatus.setText(status.toString());
 
         viewContentsButton.setVisibility(probe.items.isEmpty() ? View.GONE : View.VISIBLE);
@@ -418,15 +413,16 @@ public final class MainActivity extends Activity {
                     : item.path() + "   ·   " + Names.formatSize(item.size()));
         }
         if (items.size() > limit) {
-            lines.add("… " + (items.size() - limit) + " more");
+            lines.add(UiText.fmt(UiText.DIALOG_CONTENTS_MORE, items.size() - limit));
         }
         ListView list = new ListView(this);
         list.setBackgroundColor(CARD);
         list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, lines));
         new AlertDialog.Builder(this)
-                .setTitle(fileCount + " files · " + Names.formatSize(contentBytes))
+                .setTitle(UiText.fmt(UiText.DIALOG_CONTENTS_TITLE, fileCount,
+                        Names.formatSize(contentBytes)))
                 .setView(list)
-                .setPositiveButton("Close", null)
+                .setPositiveButton(UiText.BUTTON_CLOSE, null)
                 .show();
     }
 
@@ -442,12 +438,12 @@ public final class MainActivity extends Activity {
         cancelRequested = false;
         extractButton.setEnabled(false);
         cancelButton.setEnabled(true);
-        cancelButton.setText("Cancel");
+        cancelButton.setText(UiText.BUTTON_CANCEL);
         cancelButton.setVisibility(View.VISIBLE);
         progress.setVisibility(View.VISIBLE);
         progress.setProgress(0);
         progressLabel.setVisibility(View.VISIBLE);
-        progressLabel.setText("Opening package…");
+        progressLabel.setText(UiText.PROGRESS_OPENING);
         summary.setText("");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         final long startedAt = SystemClock.elapsedRealtime();
@@ -455,7 +451,7 @@ public final class MainActivity extends Activity {
         worker.execute(() -> {
             try (RandomSource source = DocSource.open(this, sourceUri, total ->
                     ui.post(() -> progressLabel.setText(
-                            "Copying file into app cache (" + Names.formatSize(total) + ")…")))) {
+                            UiText.fmt(UiText.PROGRESS_COPYING, Names.formatSize(total)))))) {
                 Sink sink = new SafSink(getContentResolver(), treeUri, folder);
                 Extractor.Options options = new Extractor.Options();
                 options.skipJunk = skip;
@@ -487,7 +483,8 @@ public final class MainActivity extends Activity {
             totalBytes = bytes;
             ui.post(() -> {
                 progress.setProgress(0);
-                progressLabel.setText(count + " files · " + Names.formatSize(bytes));
+                progressLabel.setText(
+                        UiText.fmt(UiText.STATUS_FILE_COUNT, count, Names.formatSize(bytes)));
             });
         }
 
@@ -498,7 +495,7 @@ public final class MainActivity extends Activity {
                 return;
             }
             lastFilePost = now;
-            String label = index + " / " + count + "   " + relPath;
+            String label = UiText.fmt(UiText.PROGRESS_FILE, index, count, relPath);
             ui.post(() -> progressLabel.setText(label));
         }
 
@@ -531,18 +528,17 @@ public final class MainActivity extends Activity {
         String destination = folder.isEmpty() ? describeTree(treeUri) : describeTree(treeUri) + "/" + folder;
         StringBuilder message = new StringBuilder();
         if (result.cancelled) {
-            message.append("Stopped after ").append(result.files).append(" files.");
+            message.append(UiText.fmt(UiText.RESULT_STOPPED, result.files));
         } else {
-            message.append("Extracted ").append(result.files).append(" files (")
-                    .append(Names.formatSize(result.bytes)).append(") in ")
-                    .append(seconds).append(" s.");
+            message.append(UiText.fmt(UiText.RESULT_DONE, result.files,
+                    Names.formatSize(result.bytes), seconds));
         }
         message.append('\n').append(destination);
         if (!result.failures.isEmpty()) {
-            message.append('\n').append(result.failures.size()).append(" file(s) failed.");
+            message.append('\n').append(UiText.fmt(UiText.RESULT_FAILURES, result.failures.size()));
         }
         summary.setText(message.toString());
-        Toast.makeText(this, result.cancelled ? "Extraction stopped" : "Extraction finished",
+        Toast.makeText(this, result.cancelled ? UiText.TOAST_STOPPED : UiText.TOAST_FINISHED,
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -598,7 +594,7 @@ public final class MainActivity extends Activity {
             }
             String volume = id.substring(0, colon);
             String path = id.substring(colon + 1);
-            String root = "primary".equals(volume) ? "Internal storage" : volume;
+            String root = "primary".equals(volume) ? UiText.LABEL_INTERNAL_STORAGE : volume;
             return path.isEmpty() ? root : root + "/" + path;
         } catch (RuntimeException e) {
             return String.valueOf(uri);
@@ -607,9 +603,9 @@ public final class MainActivity extends Activity {
 
     private void showError(String message) {
         new AlertDialog.Builder(this)
-                .setTitle("Something went wrong")
+                .setTitle(UiText.DIALOG_ERROR_TITLE)
                 .setMessage(message)
-                .setPositiveButton("OK", null)
+                .setPositiveButton(UiText.BUTTON_OK, null)
                 .show();
     }
 

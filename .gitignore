@@ -4,3 +4,4 @@ tools/uismoke/target/
 dist/*.idsig
 *.iml
 .idea/
+tools/string-edits/

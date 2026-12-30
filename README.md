@@ -30,6 +30,25 @@ Using it
 
 `View contents` lists every file and folder inside the package before you extract.
 
+Changing the wording
+-------------------
+
+Every string the screen shows lives in
+[`app/src/dev/xbla/extract/ui/UiText.java`](app/src/dev/xbla/extract/ui/UiText.java), and the launcher
+name is `app_name` in `app/res/values/strings.xml`. Edit either file and rebuild — nothing else
+hard-codes copy.
+
+There is also a form for it: [`docs/editor.html`](docs/editor.html) lists every string with a live
+phone preview, and its *Send changes* button posts the edits to `tools/editor_server.py`, which drops
+them in `tools/string-edits/`. Apply one and rebuild:
+
+```bash
+python3 tools/editor_server.py --port 12000          # serves docs/ + POST /api/strings
+python3 tools/ui_text.py --apply tools/string-edits/edit-YYYYmmdd-HHMMSS.json
+python3 tools/make_editor.py                          # regenerate the form after copy changes
+./build.sh
+```
+
 Options
 -------
 

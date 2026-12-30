@@ -8,8 +8,6 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.ArrayList;
@@ -26,14 +24,19 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 33, manifest = Config.NONE)
 public class UiSmokeTest {
 
-    private static List<View> flatten(View root) {
-        List<View> views = new ArrayList<>();
-        collect(root, views);
-        return views;
+    private static List<String> textOf(View root) {
+        List<String> labels = new ArrayList<>();
+        collect(root, labels);
+        return labels;
     }
 
-    private static void collect(View view, List<View> out) {
-        out.add(view);
+    private static void collect(View view, List<String> out) {
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            if (text != null) {
+                out.add(text.toString());
+            }
+        }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
@@ -46,44 +49,29 @@ public class UiSmokeTest {
     public void activityBuildsItsLayout() {
         ActivityController<MainActivity> controller =
                 Robolectric.buildActivity(MainActivity.class).setup();
-        Activity activity = controller.get();
+        MainActivity activity = controller.get();
 
         View content = activity.findViewById(android.R.id.content);
         assertNotNull(content);
-        ScrollView scroll = (ScrollView) ((ViewGroup) content).getChildAt(0);
-        assertNotNull("root scroll view", scroll);
+        assertNotNull("root scroll view", (ScrollView) ((ViewGroup) content).getChildAt(0));
 
-        List<View> views = flatten(scroll);
-        List<String> labels = new ArrayList<>();
-        for (View view : views) {
-            if (view instanceof TextView) {
-                CharSequence text = ((TextView) view).getText();
-                if (text != null) {
-                    labels.add(text.toString());
-                }
-            }
-        }
+        List<String> labels = textOf(content);
+        assertTrue("title", labels.contains(UiText.APP_TITLE));
+        assertTrue("subtitle", labels.contains(UiText.APP_SUBTITLE));
+        assertTrue("step 1", labels.contains(UiText.STEP_SOURCE));
+        assertTrue("step 2", labels.contains(UiText.STEP_FOLDER));
+        assertTrue("choose file", labels.contains(UiText.BUTTON_CHOOSE_FILE));
+        assertTrue("choose folder", labels.contains(UiText.BUTTON_CHOOSE_FOLDER));
+        assertTrue("extract", labels.contains(UiText.BUTTON_EXTRACT));
+        assertTrue("footer", labels.contains(UiText.FOOTER_NOTE));
 
-        assertTrue("title", labels.contains("XBLA Extract"));
-        assertTrue("file button", labels.contains("Choose file"));
-        assertTrue("folder button", labels.contains("Choose folder"));
-        assertTrue("extract button", labels.contains("Extract to folder"));
-
-        Button extract = null;
-        EditText folder = null;
-        for (View view : views) {
-            if (view instanceof Button
-                    && "Extract to folder".equals(((Button) view).getText().toString())) {
-                extract = (Button) view;
-            }
-            if (view instanceof EditText) {
-                folder = (EditText) view;
-            }
-        }
-        assertNotNull(extract);
-        assertFalse("extract starts disabled", extract.isEnabled());
-        assertNotNull("sub-folder name field", folder);
-        assertEquals("", folder.getText().toString());
+        assertEquals(UiText.BUTTON_EXTRACT, activity.extractButton.getText().toString());
+        assertEquals(UiText.STATUS_NO_SOURCE, activity.sourceStatus.getText().toString());
+        assertEquals(UiText.STATUS_NO_FOLDER, activity.folderStatus.getText().toString());
+        assertEquals(UiText.OPTION_SKIP_JUNK, activity.skipJunk.getText().toString());
+        assertTrue("skip junk on by default", activity.skipJunk.isChecked());
+        assertFalse("extract starts disabled", activity.extractButton.isEnabled());
+        assertEquals("", activity.folderName.getText().toString());
     }
 
     @Test
@@ -92,6 +80,7 @@ public class UiSmokeTest {
                 Robolectric.buildActivity(MainActivity.class).setup();
         controller.pause().stop().destroy();
         controller = Robolectric.buildActivity(MainActivity.class).setup();
-        assertNotNull(controller.get().findViewById(android.R.id.content));
+        Activity activity = controller.get();
+        assertNotNull(activity.findViewById(android.R.id.content));
     }
 }
