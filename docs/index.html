@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XBLA Extract — unpack Xbox 360 games on your phone</title>
+<meta name="description" content="Android app that turns Xbox 360 STFS packages and ISO images into a normal folder you choose on your phone. 61 KB, no permissions, no internet.">
+<meta name="theme-color" content="#0b1f14">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root {
+    --bg: #08130d;
+    --panel: #0f2318;
+    --panel-2: #12291c;
+    --line: #1e3b2a;
+    --text: #e9f3ec;
+    --muted: #9db3a5;
+    --accent: #2fa562;
+    --accent-hi: #37c173;
+    --accent-dim: #17452b;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 500px at 50% -10%, #14311f 0%, transparent 65%),
+      var(--bg);
+    color: var(--text);
+    font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 56px 22px 80px; }
+
+  header { display: flex; align-items: center; gap: 18px; }
+  header img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  h1 { font-size: clamp(28px, 5vw, 38px); line-height: 1.15; margin: 0; letter-spacing: -.02em; }
+  .tag { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+
+  .lede { margin: 26px 0 0; font-size: clamp(17px, 2.4vw, 19px); color: #cfe2d6; max-width: 62ch; }
+
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 30px 0 8px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: linear-gradient(180deg, var(--accent-hi), var(--accent));
+    color: #05210f; text-decoration: none; font-weight: 700; font-size: 17px;
+    padding: 15px 26px; border-radius: 999px;
+    box-shadow: 0 10px 26px rgba(47,165,98,.28), inset 0 1px 0 rgba(255,255,255,.35);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(47,165,98,.36), inset 0 1px 0 rgba(255,255,255,.35); }
+  .btn:active { transform: translateY(0); }
+  .facts { color: var(--muted); font-size: 14px; }
+
+  .grid { display: grid; gap: 16px; margin-top: 34px; }
+  @media (min-width: 720px) { .grid.two { grid-template-columns: 1fr 1fr; } }
+
+  section.card {
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px 22px 18px;
+  }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .09em; color: #8fb69d; margin: 0 0 14px; font-weight: 700; }
+  ol, ul { margin: 0; padding-left: 20px; color: #d3e5da; }
+  li { margin: 9px 0; }
+  li b { color: #fff; }
+  code {
+    background: #0a1a11; border: 1px solid var(--line); color: #a8e6c0;
+    padding: 1px 6px; border-radius: 6px; font-size: 13.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .specs { display: grid; gap: 10px; }
+  .spec { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px dashed #1b3527; font-size: 15px; }
+  .spec:last-child { border-bottom: 0; }
+  .spec span:first-child { color: var(--muted); }
+  .spec span:last-child { text-align: right; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .chip {
+    font-size: 13px; color: #bfe6cd; background: var(--accent-dim);
+    border: 1px solid #20563a; padding: 4px 11px; border-radius: 999px;
+  }
+
+  footer { margin-top: 40px; color: #7d9486; font-size: 13.5px; line-height: 1.7; }
+  footer a { color: #8fd0a8; }
+  .rule { height: 1px; background: linear-gradient(90deg, transparent, var(--line), transparent); margin: 34px 0 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <img src="icon.png" alt="">
+    <div>
+      <h1>XBLA Extract</h1>
+      <p class="tag">Xbox 360 packages and ISO images → a folder you choose</p>
+    </div>
+  </header>
+
+  <p class="lede">
+    Pick an Xbox 360 STFS package (LIVE, PIRS or CON) or a disc image (XGD1, XGD2, XGD3, original
+    Xbox), pick any folder on your phone, and the app writes the game's files there — internal
+    storage, SD card, USB drive or a cloud folder. No root, no PC, no internet.
+  </p>
+
+  <div class="cta">
+    <a class="btn" href="XBLA-Extract.apk" download>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+      Download APK
+    </a>
+    <span class="facts">61 KB · Android 7.0+ · no permissions</span>
+  </div>
+
+  <div class="grid two">
+    <section class="card">
+      <h2>Install</h2>
+      <ol>
+        <li>Tap <b>Download APK</b> and open the downloaded file.</li>
+        <li>Allow <b>install unknown apps</b> for your browser or file manager when asked.</li>
+        <li>Open <b>XBLA Extract</b> from your app drawer.</li>
+      </ol>
+      <p style="margin:14px 0 0;color:#9db3a5;font-size:14.5px">Over USB instead: <code>adb install -r XBLA-Extract.apk</code></p>
+    </section>
+
+    <section class="card">
+      <h2>Use</h2>
+      <ol>
+        <li><b>Choose file</b> — the package; it shows the title, file count and size.</li>
+        <li><b>Choose folder</b> — anywhere you have write access.</li>
+        <li><b>Extract to folder</b> — progress per file, then a summary.</li>
+      </ol>
+      <p style="margin:14px 0 0;color:#9db3a5;font-size:14.5px">The sub-folder name is pre-filled with the game title. Clear it to extract straight into the folder you picked.</p>
+    </section>
+  </div>
+
+  <div class="grid two">
+    <section class="card">
+      <h2>What it handles</h2>
+      <div class="chips">
+        <span class="chip">STFS · LIVE</span>
+        <span class="chip">STFS · PIRS</span>
+        <span class="chip">STFS · CON</span>
+        <span class="chip">XISO · XGD1</span>
+        <span class="chip">XISO · XGD2</span>
+        <span class="chip">XISO · XGD3</span>
+        <span class="chip">Original Xbox ISO</span>
+      </div>
+      <ul style="margin-top:14px">
+        <li>Streams files, so multi-gigabyte packages work without eating RAM.</li>
+        <li>Skips <code>Thumbs.db</code>, <code>.DS_Store</code> and empty folders, like the desktop tool.</li>
+        <li>Re-extracting overwrites in place instead of making <code>name (1)</code> copies.</li>
+        <li>Reads the game name from <code>ArcadeInfo.xml</code>, falling back to the package header.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Facts</h2>
+      <div class="specs">
+        <div class="spec"><span>Size</span><span>61 KB</span></div>
+        <div class="spec"><span>Android</span><span>7.0 and newer</span></div>
+        <div class="spec"><span>Permissions</span><span>none declared</span></div>
+        <div class="spec"><span>Network</span><span>not used</span></div>
+        <div class="spec"><span>File access</span><span>only what you pick</span></div>
+        <div class="spec"><span>Licence</span><span>MIT</span></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <h2>How it was checked</h2>
+    <ul>
+      <li><b>Byte-for-byte against the original tool.</b> CON, LIVE and no-metadata packages plus an ISO extract identically to the Python implementation, and 20 STFS cluster offsets and the game-name lookup match it.</li>
+      <li><b>The Android layer runs in tests.</b> The activity, the storage plumbing and the whole <em>pick file → pick folder → extract</em> flow are exercised on the JVM against the real Android framework and a real document provider, for both an STFS package and an ISO.</li>
+    </ul>
+  </section>
+
+  <div class="rule"></div>
+
+  <footer>
+    Based on <a href="https://github.com/ryzendew/XBLA-Extract">ryzendew/XBLA-Extract</a> (MIT) — this is
+    its extraction half, ported to Android. It reads packages and images; it does not create them.
+    Android 11 and newer do not let the folder picker choose <code>Android/data</code> or
+    <code>Android/obb</code>; everything else is fair game.<br><br>
+    This page and app were built by an AI agent (OpenHands) on behalf of the repository owner.
+  </footer>
+
+</div>
+</body>
+</html>
